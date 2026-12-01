@@ -12,6 +12,29 @@ from validacoes import (
 agendamentos = []
 
 
+def verificar_alerta_alergia(paciente):
+    """
+    Exibe alerta no terminal se o paciente possuir alergias ou restrições
+    e solicita confirmação antes de prosseguir com o agendamento.
+    """
+    alergias = paciente.get("alergias", "").strip()
+    if alergias and alergias.lower() != "nenhuma informada":
+        print("\n" + "!" * 46)
+        print(f"ALERTA DE ALERGIA / RESTRIÇÃO ESTÉTICA!")
+        print(f"Paciente: {paciente['nome']}")
+        print(f"Observação: {alergias}")
+        print("!" * 46)
+        confirmar = (
+            input("Deseja prosseguir mesmo assim com o agendamento? (s/N): ")
+            .strip()
+            .lower()
+        )
+        if confirmar != "s":
+            print("Agendamento cancelado por precaução clínica.")
+            return False
+    return True
+
+
 def cadastrar_agendamento(pacientes_lista, procedimentos_lista):
     print("\n--- Novo Agendamento ---")
     if not pacientes_lista or not procedimentos_lista:
@@ -22,6 +45,10 @@ def cadastrar_agendamento(pacientes_lista, procedimentos_lista):
     paciente = buscar_por_id(pacientes_lista, pid)
     if not paciente:
         print("Paciente não encontrado.")
+        return
+
+    # Verifica e alerta sobre alergias antes de escolher o procedimento
+    if not verificar_alerta_alergia(paciente):
         return
 
     proc_id = ler_inteiro_positivo("ID do procedimento: ")
@@ -58,7 +85,7 @@ def cadastrar_agendamento(pacientes_lista, procedimentos_lista):
     }
     agendamentos.append(novo_ag)
     print(
-        f"Agendamento #{novo_ag['id']} criado para '{paciente['nome']}' "
+        f"\nAgendamento #{novo_ag['id']} criado para '{paciente['nome']}' "
         f"({procedimento['nome']}) em {data} às {hora} - R$ {novo_ag['valor_cobrado']:.2f}."
     )
 
@@ -74,10 +101,14 @@ def consultar_agendamentos(pacientes_lista, procedimentos_lista):
         proc = buscar_por_id(procedimentos_lista, a["procedimento_id"])
         nome_pac = pac["nome"] if pac else f"ID {a['paciente_id']}"
         nome_proc = proc["nome"] if proc else f"ID {a['procedimento_id']}"
+        alergia_info = ""
+        if pac and pac.get("alergias", "").lower() != "nenhuma informada":
+            alergia_info = f" | [Alerta: {pac['alergias']}]"
+
         print(
             f"ID: {a['id']} | Data/Hora: {a['data']} {a['hora']} | "
             f"Paciente: {nome_pac} | Procedimento: {nome_proc} | "
-            f"Valor: R$ {a['valor_cobrado']:.2f} | Status: {a['status']}"
+            f"Valor: R$ {a['valor_cobrado']:.2f} | Status: {a['status']}{alergia_info}"
         )
 
 
